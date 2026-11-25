@@ -226,6 +226,10 @@ Auction is optional.
 
 The tournament owner selects the formation mode when creating the tournament.
 
+1v1 tournaments only support MANUAL team formation.
+
+AUCTION is not permitted for 1v1 tournaments. In a 1v1 tournament each participant is their own team — there are no other players to auction into a roster. The formation mode must be validated at tournament creation time and rejected with an error if AUCTION is selected with team_size = 1.
+
 ---
 
 3.5 User Participation
@@ -525,6 +529,8 @@ For:
 1v1
 
 there is no substitute.
+
+1v1 also does not support AUCTION team formation (see section 3.4).
 
 For:
 

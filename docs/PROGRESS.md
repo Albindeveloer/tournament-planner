@@ -249,6 +249,7 @@ Tournament Creation
 - [x] POST /api/v1/tournaments route with full JSON Schema validation
 - [x] game enforced to EFOOTBALL, format enforced to KNOCKOUT
 - [x] status always set to DRAFT (never from input)
+- [x] 1v1 (team_size=1) rejects formation_mode=AUCTION with INVALID_FORMATION_MODE (400) — enforced in createTournament and updateTournament
 - [x] Tournament creation tests (12/12 passed)
 - [x] vitest.config.ts created for tournament service
 - [x] Typecheck passed

@@ -195,6 +195,30 @@ describe('POST /api/v1/tournaments', () => {
     expect(response.json().error.code).toBe('VALIDATION_ERROR');
   });
 
+  it('should return 400 if team_formation_mode is AUCTION for a 1v1 tournament', async () => {
+    const response = await app.inject({
+      method: 'POST',
+      url: '/api/v1/tournaments',
+      headers: { 'x-user-id': OWNER_ID },
+      payload: { ...validBody, team_size: 1, team_formation_mode: 'AUCTION' },
+    });
+
+    expect(response.statusCode).toBe(400);
+    expect(response.json().error.code).toBe('INVALID_FORMATION_MODE');
+  });
+
+  it('should allow MANUAL formation for a 1v1 tournament', async () => {
+    const response = await app.inject({
+      method: 'POST',
+      url: '/api/v1/tournaments',
+      headers: { 'x-user-id': OWNER_ID },
+      payload: { ...validBody, team_size: 1, team_formation_mode: 'MANUAL' },
+    });
+
+    expect(response.statusCode).toBe(201);
+    expect(response.json().data.tournament.team_formation_mode).toBe('MANUAL');
+  });
+
   it('should return 400 if unknown fields are sent in the body', async () => {
     const response = await app.inject({
       method: 'POST',
