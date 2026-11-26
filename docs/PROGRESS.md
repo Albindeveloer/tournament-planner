@@ -483,11 +483,27 @@ Auction Rounds
 
 M9.6 Auction Rounds — COMPLETED
 
+Auction Bidders
+
+- [x] AuctionBidderRepository: create, findByAuctionId, findById
+- [x] NUMERIC budget/budget_remaining parsed to float at repository boundary
+- [x] budget_remaining initialized to budget on creation (INSERT uses $4 twice)
+- [x] AuctionBidderService: addBidder (DRAFT guard, 23505 → 409 BIDDER_ALREADY_EXISTS), listBidders
+- [x] addBidderHandler, listBiddersHandler controllers
+- [x] POST /api/v1/auctions/:id/bidders — body: { team_id: uuid, captain_id: uuid, budget: number > 0 }
+- [x] GET /api/v1/auctions/:id/bidders — returns bidders ordered by created_at ASC
+- [x] auctionBidderRoutes registered in app.ts
+- [x] Auction bidder tests (15/15 passed): 201 success, budget_remaining = budget, multiple teams, 409 duplicate team, 409 non-DRAFT auction, 404 not found, 400 budget=0, 400 missing team_id, 400 missing captain_id, 400 invalid UUID, 401 missing header, GET empty list, GET with bidders, GET 404, GET 401
+- [x] All 55 tests passing (40 prior + 15 bidders)
+- [x] Typecheck passed
+
+M9.7 Auction Bidders — COMPLETED
+
 ---
 
 Current Task
 
-M9.7 — Auction Bidders
+M9.8 — Auction Lots
 
 ---
 
