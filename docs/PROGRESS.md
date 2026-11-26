@@ -468,11 +468,26 @@ Auction Ready State
 
 M9.5 Auction Ready State — COMPLETED
 
+Auction Rounds
+
+- [x] AuctionRoundRepository: create, findByAuctionId, findById, countByAuctionId
+- [x] AuctionRoundService: createRound (READY/IN_PROGRESS guard, max 2 rounds, auto-assigned round_number), listRounds, getRound
+- [x] createRoundHandler, listRoundsHandler, getRoundHandler controllers
+- [x] POST /api/v1/auctions/:id/rounds — requires READY or IN_PROGRESS status
+- [x] GET /api/v1/auctions/:id/rounds — returns rounds ordered by round_number ASC
+- [x] GET /api/v1/auctions/:id/rounds/:roundId — 404 when round belongs to a different auction
+- [x] auctionRoundRoutes registered in app.ts
+- [x] Auction round tests (14/14 passed): create from READY, create round 2 from IN_PROGRESS, 404 not found, 409 DRAFT, 409 COMPLETED, 409 max rounds (3rd attempt), 400 invalid UUID, 401 missing header, GET list empty, GET list ordered, GET list 404, GET single 200, GET single 404, GET single wrong auction
+- [x] All 40 tests passing (26 prior + 14 rounds)
+- [x] Typecheck passed
+
+M9.6 Auction Rounds — COMPLETED
+
 ---
 
 Current Task
 
-M9.6 — Auction Rounds
+M9.7 — Auction Bidders
 
 ---
 
