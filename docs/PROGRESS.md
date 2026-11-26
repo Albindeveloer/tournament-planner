@@ -438,11 +438,18 @@ Auction Creation
 
 M9.3 Auction Creation — COMPLETED
 
+Auction Configuration
+
+- [x] GET /api/v1/auctions/:id — folded into M9.3
+- [x] PATCH /api/v1/auctions/:id (bid_increment) — folded into M9.3
+
+M9.4 Auction Configuration — COMPLETED (folded into M9.3)
+
 ---
 
 Current Task
 
-M9.4 — Auction Lifecycle
+M9.5 — Auction Ready State
 
 ---
 
