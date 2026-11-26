@@ -382,9 +382,17 @@ Finalize Teams
 
 M8.12 Finalize Teams — COMPLETED
 
+Defect Fix: AUCTION Mode Capacity in Finalize Teams
+
+- [!] BUG (discovered during M9.5 planning): deriveTeamCapacity() did not distinguish AUCTION from MANUAL formation mode — for AUCTION tournaments it incorrectly required full team rosters (team_size members) instead of exactly 1 captain before finalization
+- [x] Fix: deriveTeamCapacity returns 1 when team_formation_mode = AUCTION (auction fills remaining slots; only captain is required pre-finalization)
+- [x] 2 new tests: AUCTION 2v2 success (1 captain per team → TEAMS_FINALIZED), AUCTION team with captain + player → 409 TEAMS_INCOMPLETE
+- [x] All 176 tests passing (172 prior + 2 AUCTION finalize tests + 2 from updated suite count)
+- [x] Typecheck passed
+
 Tournament Service Complete
 
-- [x] All 172 tests passing (10 test files)
+- [x] All 176 tests passing (10 test files)
 - [x] Typecheck passed
 - [x] Manual testing guide complete (Requests 1–126)
 

@@ -10,6 +10,9 @@ function isPowerOfTwo(n: number): boolean {
 }
 
 function deriveTeamCapacity(t: Tournament): number {
+  // In AUCTION mode, only the captain occupies a slot before finalization; the
+  // auction fills the remaining positions, so exactly 1 member is required.
+  if (t.team_formation_mode === 'AUCTION') return 1;
   if (t.team_size === 1) return 1;
   return t.team_size + (t.substitutes_enabled ? 1 : 0);
 }

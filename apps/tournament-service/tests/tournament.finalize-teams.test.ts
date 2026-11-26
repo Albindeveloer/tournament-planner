@@ -223,6 +223,44 @@ describe('POST /:id/finalize-teams', () => {
     expect(response.json().error.code).toBe('TEAMS_INCOMPLETE');
   });
 
+  it('should finalize AUCTION mode tournament with 1 captain per team — 200 TEAMS_FINALIZED', async () => {
+    // 2v2 AUCTION: each team needs exactly 1 captain before finalization
+    const t = await createTournament({ team_size: 2, number_of_teams: 2, team_formation_mode: 'AUCTION' });
+    await setStatus(t.id, 'REGISTRATION_CLOSED');
+    const pA = await addParticipant(t.id, USER_A);
+    const pB = await addParticipant(t.id, USER_B);
+    const teamAlpha = await createTeam(t.id, 'Alpha');
+    const teamBeta  = await createTeam(t.id, 'Beta');
+    await addMember(t.id, teamAlpha, pA, 'CAPTAIN', 'MAIN');
+    await addMember(t.id, teamBeta,  pB, 'CAPTAIN', 'MAIN');
+
+    const response = await finalize(t.id);
+
+    expect(response.statusCode).toBe(200);
+    expect(response.json().data.tournament.status).toBe('TEAMS_FINALIZED');
+  });
+
+  it('should return 409 TEAMS_INCOMPLETE when AUCTION team has more than 1 member (captain + player)', async () => {
+    // In AUCTION mode capacity is 1; a team with 2 members must be rejected at finalization
+    const t = await createTournament({ team_size: 2, number_of_teams: 2, team_formation_mode: 'AUCTION' });
+    await setStatus(t.id, 'REGISTRATION_CLOSED');
+    const pA = await addParticipant(t.id, USER_A);
+    const pB = await addParticipant(t.id, USER_B);
+    const pC = await addParticipant(t.id, USER_C);
+    const teamAlpha = await createTeam(t.id, 'Alpha');
+    const teamBeta  = await createTeam(t.id, 'Beta');
+    // Alpha has captain + player (2 members) — too many for AUCTION finalization
+    await addMember(t.id, teamAlpha, pA, 'CAPTAIN', 'MAIN');
+    await addMember(t.id, teamAlpha, pB, 'PLAYER',  'MAIN');
+    // Beta has only captain ✓
+    await addMember(t.id, teamBeta, pC, 'CAPTAIN', 'MAIN');
+
+    const response = await finalize(t.id);
+
+    expect(response.statusCode).toBe(409);
+    expect(response.json().error.code).toBe('TEAMS_INCOMPLETE');
+  });
+
   it('should return 409 INVALID_TEAM_COUNT when number_of_teams is not a power of two', async () => {
     // 3 teams — not a power of 2 → invalid for KNOCKOUT
     const t = await createTournament({ team_size: 1, number_of_teams: 3 });
