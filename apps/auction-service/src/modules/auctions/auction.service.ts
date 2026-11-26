@@ -1,5 +1,6 @@
 import { auctionRepository, Auction } from './auction.repository.js';
 import { AppError } from '../../middleware/app-error.js';
+import { fetchTournament } from './tournament-client.js';
 
 export type CreateAuctionInput = {
   tournament_id: string;
@@ -63,6 +64,50 @@ export class AuctionService {
     const updated = await auctionRepository.update(id, updateParams);
 
     return updated!;
+  }
+
+  async markAuctionReady(id: string): Promise<Auction> {
+    const auction = await auctionRepository.findById(id);
+    if (!auction) {
+      throw new AppError('AUCTION_NOT_FOUND', 404, 'Auction not found');
+    }
+
+    if (auction.status !== 'DRAFT') {
+      throw new AppError(
+        'INVALID_STATUS_TRANSITION',
+        409,
+        `Cannot transition auction from ${auction.status} to READY`,
+      );
+    }
+
+    const bidderCount = await auctionRepository.countBidders(id);
+    if (bidderCount === 0) {
+      throw new AppError(
+        'NO_BIDDERS_REGISTERED',
+        409,
+        'At least one bidder must be registered before the auction can be marked as ready',
+      );
+    }
+
+    const tournament = await fetchTournament(auction.tournament_id);
+
+    if (tournament.team_formation_mode !== 'AUCTION') {
+      throw new AppError(
+        'AUCTION_MODE_REQUIRED',
+        409,
+        'Tournament must use AUCTION team formation mode',
+      );
+    }
+
+    if (tournament.status !== 'TEAMS_FINALIZED') {
+      throw new AppError(
+        'TOURNAMENT_NOT_READY',
+        409,
+        'Tournament must be in TEAMS_FINALIZED status before the auction can be marked as ready',
+      );
+    }
+
+    return (await auctionRepository.updateStatus(id, 'READY'))!;
   }
 }
 

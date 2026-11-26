@@ -3,6 +3,7 @@ import {
   createAuctionHandler,
   getAuctionHandler,
   updateAuctionHandler,
+  markAuctionReadyHandler,
 } from './auction.controller.js';
 
 export const auctionRoutes = async (app: FastifyInstance): Promise<void> => {
@@ -61,5 +62,21 @@ export const auctionRoutes = async (app: FastifyInstance): Promise<void> => {
       },
     },
     updateAuctionHandler,
+  );
+
+  app.post(
+    '/:id/ready',
+    {
+      schema: {
+        params: {
+          type: 'object',
+          required: ['id'],
+          properties: {
+            id: { type: 'string', format: 'uuid' },
+          },
+        },
+      },
+    },
+    markAuctionReadyHandler,
   );
 };

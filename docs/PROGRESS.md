@@ -453,11 +453,26 @@ Auction Configuration
 
 M9.4 Auction Configuration — COMPLETED (folded into M9.3)
 
+Auction Ready State
+
+- [x] TOURNAMENT_SERVICE_URL added to env.ts as required variable; .env, .env.test, .env.example updated
+- [x] tournament-client.ts: fetchTournament() — internal service-to-service HTTP call, returns TournamentData (status, team_formation_mode), maps 404 → TOURNAMENT_NOT_FOUND, network error → SERVICE_UNAVAILABLE 503
+- [x] AuctionRepository: countBidders(auctionId) — COUNT on auction_bidders, updateStatus(id, status) — focused single-field SQL update
+- [x] AuctionService: markAuctionReady(id) — DRAFT guard (409 INVALID_STATUS_TRANSITION), bidder count guard (409 NO_BIDDERS_REGISTERED), tournament formation mode guard (409 AUCTION_MODE_REQUIRED), tournament status guard (409 TOURNAMENT_NOT_READY), updateStatus READY
+- [x] markAuctionReadyHandler controller added
+- [x] POST /api/v1/auctions/:id/ready route registered (UUID param validation)
+- [x] Auction ready tests (11/11 passed): DRAFT→READY success, 404 not found, 409 already READY, 409 CANCELLED, 409 no bidders, 409 MANUAL mode, 409 tournament not TEAMS_FINALIZED, 404 tournament not found, 503 tournament service unreachable, 400 invalid UUID, 401 missing header
+- [x] fetch mocked via vi.spyOn(globalThis, 'fetch') — tests are self-contained, no external service needed
+- [x] All 26 tests passing (15 creation + 11 ready)
+- [x] Typecheck passed
+
+M9.5 Auction Ready State — COMPLETED
+
 ---
 
 Current Task
 
-M9.5 — Auction Ready State
+M9.6 — Auction Rounds
 
 ---
 

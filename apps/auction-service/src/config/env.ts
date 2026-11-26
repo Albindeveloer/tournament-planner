@@ -9,6 +9,7 @@ const requiredEnvVariables = [
   'PORT',
   'DATABASE_URL',
   'RABBITMQ_URL',
+  'TOURNAMENT_SERVICE_URL',
 ] as const;
 
 for (const variable of requiredEnvVariables) {
@@ -22,4 +23,5 @@ export const env = {
   port: Number(process.env.PORT),
   databaseUrl: process.env.DATABASE_URL!,
   rabbitmqUrl: process.env.RABBITMQ_URL!,
+  tournamentServiceUrl: process.env.TOURNAMENT_SERVICE_URL!,
 };
