@@ -24,4 +24,5 @@ export const env = {
   databaseUrl: process.env.DATABASE_URL!,
   rabbitmqUrl: process.env.RABBITMQ_URL!,
   tournamentServiceUrl: process.env.TOURNAMENT_SERVICE_URL!,
+  lotDurationSeconds: Number(process.env.LOT_DURATION_SECONDS ?? 60),
 };

@@ -499,11 +499,30 @@ Auction Bidders
 
 M9.7 Auction Bidders — COMPLETED
 
+Auction Lots
+
+- [x] AuctionLotRepository: create, findByRoundId, findById, countLiveLotsByAuctionId, updateStatus
+- [x] NUMERIC starting_price/current_bid/winning_bid parsed to float at repository boundary
+- [x] AuctionLotService: createLot (PENDING/IN_PROGRESS round guard, 23505 → 409 PARTICIPANT_ALREADY_IN_ROUND), listLots, getLot, openLot (PENDING guard, one-live-lot-per-auction enforcement, sets ends_at), closeLot (LIVE → UNSOLD)
+- [x] LOT_DURATION_SECONDS optional env var (default 60s, test uses 5s)
+- [x] createLotHandler, listLotsHandler, getLotHandler, openLotHandler, closeLotHandler controllers
+- [x] POST /api/v1/auctions/:id/rounds/:roundId/lots — body: { participant_id: uuid, starting_price: number ≥ 0 }
+- [x] GET /api/v1/auctions/:id/rounds/:roundId/lots — ordered by created_at ASC
+- [x] GET /api/v1/auctions/:id/rounds/:roundId/lots/:lotId — 404 when lot belongs to different round
+- [x] POST /api/v1/auctions/:id/rounds/:roundId/lots/:lotId/open — PENDING → LIVE, 409 LOT_ALREADY_LIVE if any LIVE lot exists in auction
+- [x] POST /api/v1/auctions/:id/rounds/:roundId/lots/:lotId/close — LIVE → UNSOLD, returns updated lot (200)
+- [x] auctionLotRoutes registered in app.ts
+- [x] Auction lot tests (20/20 passed): create 201, 404 round not found, 404 wrong auction, 409 wrong round status, 409 duplicate participant, 400 invalid UUID, 401 missing header, GET empty list, GET ordered, GET 404, GET single 200, GET 404 not found, GET 404 wrong round, open PENDING→LIVE with ends_at, open 409 already live, open 409 not PENDING, open 404, close LIVE→UNSOLD 200, close 409 not LIVE, close 404
+- [x] All 75 tests passing (55 prior + 20 lots)
+- [x] Typecheck passed
+
+M9.8 Auction Lots — COMPLETED
+
 ---
 
 Current Task
 
-M9.8 — Auction Lots
+M9.9 — Bid Processing
 
 ---
 

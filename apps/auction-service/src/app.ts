@@ -3,6 +3,7 @@ import { registerErrorHandler } from './middleware/error-handler.js';
 import { auctionRoutes } from './modules/auctions/auction.route.js';
 import { auctionRoundRoutes } from './modules/auctions/auction-round.route.js';
 import { auctionBidderRoutes } from './modules/auctions/auction-bidder.route.js';
+import { auctionLotRoutes } from './modules/auctions/auction-lot.route.js';
 
 export const buildApp = () => {
   const app = Fastify({
@@ -19,6 +20,7 @@ export const buildApp = () => {
   app.register(auctionRoutes, { prefix: '/api/v1/auctions' });
   app.register(auctionRoundRoutes, { prefix: '/api/v1/auctions' });
   app.register(auctionBidderRoutes, { prefix: '/api/v1/auctions' });
+  app.register(auctionLotRoutes, { prefix: '/api/v1/auctions' });
 
   app.get('/health', async (_request, _reply) => {
     return {
