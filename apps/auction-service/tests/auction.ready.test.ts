@@ -9,7 +9,7 @@ beforeAll(async () => {
 });
 
 beforeEach(async () => {
-  await pool.query('DELETE FROM auctions;');
+  await pool.query('DELETE FROM bids; DELETE FROM allocations; DELETE FROM auctions;');
   vi.restoreAllMocks();
 });
 

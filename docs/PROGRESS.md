@@ -518,11 +518,27 @@ Auction Lots
 
 M9.8 Auction Lots — COMPLETED
 
+Bid Processing
+
+- [x] BidRepository: create (transactional PoolClient), findByLotId
+- [x] AuctionBidderRepository: findByAuctionAndCaptain — server-side bidder lookup by captain_id (x-user-id), no client-supplied bidder_id
+- [x] AuctionLotRepository: findByIdForAuction (JOIN through auction_rounds), lockForUpdate (SELECT ... FOR UPDATE), updateCurrentBid (transactional PoolClient)
+- [x] BidService: placeBid — lot ownership check, bidder registration check, BEGIN/SELECT FOR UPDATE/validate/INSERT bid/UPDATE lot/COMMIT transaction
+- [x] Validation: lot must be LIVE (409 LOT_NOT_LIVE), amount >= starting_price on first bid / >= current_bid + bid_increment on subsequent bids (409 BID_TOO_LOW), budget_remaining >= amount (409 INSUFFICIENT_BUDGET)
+- [x] POST /api/v1/auctions/:id/lots/:lotId/bids — body: { amount: number > 0 }, bidder identity from x-user-id header
+- [x] bidRoutes registered in app.ts
+- [x] Test cleanup fixed: all beforeEach updated to DELETE FROM bids; DELETE FROM allocations; DELETE FROM auctions (FK ordering fix)
+- [x] Bid processing tests (12/12 passed): first bid at starting_price, first bid above starting_price, subsequent bid at current_bid + increment, lot current_bid/current_bidder_id updated, 404 lot not found, 404 lot belongs to different auction, 403 not a registered bidder, 409 lot not LIVE, 409 first bid below starting_price, 409 subsequent bid below minimum, 409 insufficient budget, 400 invalid UUID, 400 amount = 0, 401 missing header
+- [x] All 89 tests passing (6 test files)
+- [x] Typecheck passed
+
+M9.9 Bid Processing — COMPLETED
+
 ---
 
 Current Task
 
-M9.9 — Bid Processing
+M9.10 — Lot Closing / Sale
 
 ---
 

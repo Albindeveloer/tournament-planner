@@ -58,6 +58,18 @@ export class AuctionBidderRepository {
     const row = result.rows[0];
     return row ? parseBidder(row) : null;
   }
+
+  async findByAuctionAndCaptain(
+    auctionId: string,
+    captainId: string,
+  ): Promise<AuctionBidder | null> {
+    const result = await pool.query<RawAuctionBidderRow>(
+      `SELECT * FROM auction_bidders WHERE auction_id = $1 AND captain_id = $2`,
+      [auctionId, captainId],
+    );
+    const row = result.rows[0];
+    return row ? parseBidder(row) : null;
+  }
 }
 
 export const auctionBidderRepository = new AuctionBidderRepository();

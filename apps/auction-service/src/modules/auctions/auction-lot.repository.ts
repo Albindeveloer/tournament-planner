@@ -1,3 +1,4 @@
+import { PoolClient } from 'pg';
 import { pool } from '../../infrastructure/database/postgres.js';
 
 export type AuctionLot = {
@@ -88,6 +89,45 @@ export class AuctionLotRepository {
        WHERE id = $1
        RETURNING *`,
       [id, status, endsAt ?? null],
+    );
+    return parseLot(result.rows[0]!);
+  }
+
+  async findByIdForAuction(lotId: string, auctionId: string): Promise<AuctionLot | null> {
+    const result = await pool.query<RawAuctionLotRow>(
+      `SELECT al.*
+       FROM auction_lots al
+       JOIN auction_rounds ar ON ar.id = al.auction_round_id
+       WHERE al.id = $1 AND ar.auction_id = $2`,
+      [lotId, auctionId],
+    );
+    const row = result.rows[0];
+    return row ? parseLot(row) : null;
+  }
+
+  async lockForUpdate(client: PoolClient, lotId: string): Promise<AuctionLot | null> {
+    const result = await client.query<RawAuctionLotRow>(
+      `SELECT * FROM auction_lots WHERE id = $1 FOR UPDATE`,
+      [lotId],
+    );
+    const row = result.rows[0];
+    return row ? parseLot(row) : null;
+  }
+
+  async updateCurrentBid(
+    client: PoolClient,
+    lotId: string,
+    amount: number,
+    bidderId: string,
+  ): Promise<AuctionLot> {
+    const result = await client.query<RawAuctionLotRow>(
+      `UPDATE auction_lots
+       SET current_bid = $2,
+           current_bidder_id = $3,
+           updated_at = NOW()
+       WHERE id = $1
+       RETURNING *`,
+      [lotId, amount, bidderId],
     );
     return parseLot(result.rows[0]!);
   }
