@@ -534,11 +534,24 @@ Bid Processing
 
 M9.9 Bid Processing — COMPLETED
 
+Lot Closing / Sale
+
+- [x] AllocationRepository: create (transactional PoolClient), findByAuctionId
+- [x] AuctionBidderRepository: lockForUpdate (SELECT … FOR UPDATE), deductBudget (UPDATE budget_remaining -= amount)
+- [x] AuctionLotRepository: markSold (transactional — status='SOLD', winning_bid, winning_bidder_id)
+- [x] AuctionLotService: closeLot branches on current_bidder_id — no bids → UNSOLD (unchanged), bid placed → SOLD transaction (lock lot → lock bidder → deductBudget → create allocation → markSold → COMMIT)
+- [x] Lot locking order consistent with placeBid (lot first, bidder second) — no deadlock risk
+- [x] 3 new tests: SOLD with winning_bid/winning_bidder_id populated, budget_remaining decremented, AUCTION allocation record created
+- [x] All 92 tests passing (6 test files)
+- [x] Typecheck passed
+
+M9.10 Lot Closing / Sale — COMPLETED
+
 ---
 
 Current Task
 
-M9.10 — Lot Closing / Sale
+M9.11 — Unsold Player Handling
 
 ---
 

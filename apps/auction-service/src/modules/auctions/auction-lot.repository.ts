@@ -131,6 +131,25 @@ export class AuctionLotRepository {
     );
     return parseLot(result.rows[0]!);
   }
+
+  async markSold(
+    client: PoolClient,
+    lotId: string,
+    winningBid: number,
+    winningBidderId: string,
+  ): Promise<AuctionLot> {
+    const result = await client.query<RawAuctionLotRow>(
+      `UPDATE auction_lots
+       SET status = 'SOLD',
+           winning_bid = $2,
+           winning_bidder_id = $3,
+           updated_at = NOW()
+       WHERE id = $1
+       RETURNING *`,
+      [lotId, winningBid, winningBidderId],
+    );
+    return parseLot(result.rows[0]!);
+  }
 }
 
 export const auctionLotRepository = new AuctionLotRepository();

@@ -1,3 +1,4 @@
+import { PoolClient } from 'pg';
 import { pool } from '../../infrastructure/database/postgres.js';
 
 export type AuctionBidder = {
@@ -69,6 +70,27 @@ export class AuctionBidderRepository {
     );
     const row = result.rows[0];
     return row ? parseBidder(row) : null;
+  }
+
+  async lockForUpdate(client: PoolClient, bidderId: string): Promise<AuctionBidder | null> {
+    const result = await client.query<RawAuctionBidderRow>(
+      `SELECT * FROM auction_bidders WHERE id = $1 FOR UPDATE`,
+      [bidderId],
+    );
+    const row = result.rows[0];
+    return row ? parseBidder(row) : null;
+  }
+
+  async deductBudget(client: PoolClient, bidderId: string, amount: number): Promise<AuctionBidder> {
+    const result = await client.query<RawAuctionBidderRow>(
+      `UPDATE auction_bidders
+       SET budget_remaining = budget_remaining - $2,
+           updated_at = NOW()
+       WHERE id = $1
+       RETURNING *`,
+      [bidderId, amount],
+    );
+    return parseBidder(result.rows[0]!);
   }
 }
 

@@ -22,9 +22,41 @@ const TOURNAMENT_ID = '00000000-0000-0000-0000-000000000002';
 const OTHER_TOURNAMENT_ID = '00000000-0000-0000-0000-000000000003';
 const PARTICIPANT_ID = '00000000-0000-0000-0000-000000000010';
 const PARTICIPANT_ID_2 = '00000000-0000-0000-0000-000000000011';
+const TEAM_ID = '00000000-0000-0000-0000-000000000020';
 const NONEXISTENT_ID = '00000000-0000-0000-0000-000000000099';
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
+
+async function addBidder(
+  auctionId: string,
+  captainId = USER_ID,
+  teamId = TEAM_ID,
+  budget = 100,
+): Promise<string> {
+  const response = await app.inject({
+    method: 'POST',
+    url: `/api/v1/auctions/${auctionId}/bidders`,
+    headers: { 'x-user-id': captainId },
+    payload: { team_id: teamId, captain_id: captainId, budget },
+  });
+  expect(response.statusCode).toBe(201);
+  return (response.json().data.bidder as { id: string }).id;
+}
+
+async function placeBid(
+  auctionId: string,
+  lotId: string,
+  amount: number,
+  captainId = USER_ID,
+): Promise<void> {
+  const response = await app.inject({
+    method: 'POST',
+    url: `/api/v1/auctions/${auctionId}/lots/${lotId}/bids`,
+    headers: { 'x-user-id': captainId },
+    payload: { amount },
+  });
+  expect(response.statusCode).toBe(201);
+}
 
 async function createAuction(tournamentId = TOURNAMENT_ID): Promise<string> {
   const response = await app.inject({
@@ -433,5 +465,88 @@ describe('POST .../lots/:lotId/close', () => {
 
     expect(response.statusCode).toBe(404);
     expect(response.json().error.code).toBe('LOT_NOT_FOUND');
+  });
+
+  it('should mark lot as SOLD and populate winning_bid/winning_bidder_id when a bid was placed', async () => {
+    const auctionId = await createAuction();
+    await addBidder(auctionId);
+    await setAuctionStatus(auctionId, 'READY');
+    const roundId = await createRound(auctionId);
+    const lotId = await createLot(auctionId, roundId, PARTICIPANT_ID, 10);
+
+    await app.inject({
+      method: 'POST',
+      url: `/api/v1/auctions/${auctionId}/rounds/${roundId}/lots/${lotId}/open`,
+      headers: { 'x-user-id': USER_ID },
+    });
+    await placeBid(auctionId, lotId, 10);
+
+    const response = await app.inject({
+      method: 'POST',
+      url: `/api/v1/auctions/${auctionId}/rounds/${roundId}/lots/${lotId}/close`,
+      headers: { 'x-user-id': USER_ID },
+    });
+
+    expect(response.statusCode).toBe(200);
+    const { lot } = response.json().data;
+    expect(lot.status).toBe('SOLD');
+    expect(lot.winning_bid).toBe(10);
+    expect(lot.winning_bidder_id).not.toBeNull();
+  });
+
+  it('should deduct the winning bid from the winning bidder budget_remaining on sale', async () => {
+    const auctionId = await createAuction();
+    const bidderId = await addBidder(auctionId, USER_ID, TEAM_ID, 100);
+    await setAuctionStatus(auctionId, 'READY');
+    const roundId = await createRound(auctionId);
+    const lotId = await createLot(auctionId, roundId, PARTICIPANT_ID, 10);
+
+    await app.inject({
+      method: 'POST',
+      url: `/api/v1/auctions/${auctionId}/rounds/${roundId}/lots/${lotId}/open`,
+      headers: { 'x-user-id': USER_ID },
+    });
+    await placeBid(auctionId, lotId, 25);
+
+    await app.inject({
+      method: 'POST',
+      url: `/api/v1/auctions/${auctionId}/rounds/${roundId}/lots/${lotId}/close`,
+      headers: { 'x-user-id': USER_ID },
+    });
+
+    const { rows } = await pool.query<{ budget_remaining: string }>(
+      `SELECT budget_remaining FROM auction_bidders WHERE id = $1`,
+      [bidderId],
+    );
+    expect(parseFloat(rows[0]!.budget_remaining)).toBe(75);
+  });
+
+  it('should create an AUCTION allocation record on sale', async () => {
+    const auctionId = await createAuction();
+    await addBidder(auctionId);
+    await setAuctionStatus(auctionId, 'READY');
+    const roundId = await createRound(auctionId);
+    const lotId = await createLot(auctionId, roundId, PARTICIPANT_ID, 10);
+
+    await app.inject({
+      method: 'POST',
+      url: `/api/v1/auctions/${auctionId}/rounds/${roundId}/lots/${lotId}/open`,
+      headers: { 'x-user-id': USER_ID },
+    });
+    await placeBid(auctionId, lotId, 10);
+
+    await app.inject({
+      method: 'POST',
+      url: `/api/v1/auctions/${auctionId}/rounds/${roundId}/lots/${lotId}/close`,
+      headers: { 'x-user-id': USER_ID },
+    });
+
+    const { rows } = await pool.query<{ allocation_type: string; participant_id: string }>(
+      `SELECT allocation_type, participant_id FROM allocations WHERE auction_lot_id = $1`,
+      [lotId],
+    );
+    expect(rows).toHaveLength(1);
+    expect(rows[0]!.allocation_type).toBe('AUCTION');
+    expect(rows[0]!.participant_id).toBe(PARTICIPANT_ID);
   });
 });

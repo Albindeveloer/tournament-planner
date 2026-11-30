@@ -1,5 +1,8 @@
+import { pool } from '../../infrastructure/database/postgres.js';
 import { auctionRoundRepository } from './auction-round.repository.js';
 import { auctionLotRepository, AuctionLot } from './auction-lot.repository.js';
+import { auctionBidderRepository } from './auction-bidder.repository.js';
+import { allocationRepository } from './allocation.repository.js';
 import { AppError } from '../../middleware/app-error.js';
 import { env } from '../../config/env.js';
 
@@ -128,7 +131,56 @@ export class AuctionLotService {
       );
     }
 
-    return auctionLotRepository.updateStatus(lotId, 'UNSOLD');
+    // No bids placed — lot goes UNSOLD
+    if (lot.current_bidder_id === null) {
+      return auctionLotRepository.updateStatus(lotId, 'UNSOLD');
+    }
+
+    // A bid was placed — sell the lot atomically
+    const winningBid = lot.current_bid!;
+    const winningBidderId = lot.current_bidder_id;
+
+    const client = await pool.connect();
+    try {
+      await client.query('BEGIN');
+
+      // Lock lot row to prevent concurrent state changes
+      const lockedLot = await auctionLotRepository.lockForUpdate(client, lotId);
+      if (!lockedLot || lockedLot.status !== 'LIVE') {
+        throw new AppError('INVALID_LOT_STATUS', 409, 'Only a LIVE lot can be closed');
+      }
+
+      // Lock bidder row to prevent concurrent budget deductions
+      await auctionBidderRepository.lockForUpdate(client, winningBidderId);
+
+      // Deduct winning bid from bidder's remaining budget
+      await auctionBidderRepository.deductBudget(client, winningBidderId, winningBid);
+
+      // Record the allocation
+      await allocationRepository.create(client, {
+        auctionId,
+        auctionLotId: lotId,
+        participantId: lot.participant_id,
+        bidderId: winningBidderId,
+        allocationType: 'AUCTION',
+      });
+
+      // Mark lot as SOLD with winner details
+      const soldLot = await auctionLotRepository.markSold(
+        client,
+        lotId,
+        winningBid,
+        winningBidderId,
+      );
+
+      await client.query('COMMIT');
+      return soldLot;
+    } catch (error) {
+      await client.query('ROLLBACK');
+      throw error;
+    } finally {
+      client.release();
+    }
   }
 }
 
