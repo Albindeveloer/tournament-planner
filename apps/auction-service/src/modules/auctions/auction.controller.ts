@@ -59,3 +59,30 @@ export const markAuctionReadyHandler = async (
   const auction = await auctionService.markAuctionReady(request.params.id);
   await reply.status(200).send({ data: { auction } });
 };
+
+export const listAllocationsHandler = async (
+  request: FastifyRequest<AuctionIdRequest>,
+  reply: FastifyReply,
+): Promise<void> => {
+  getUserId(request);
+  const allocations = await auctionService.listAllocations(request.params.id);
+  await reply.status(200).send({ data: { allocations } });
+};
+
+export const autoAllocateHandler = async (
+  request: FastifyRequest<AuctionIdRequest>,
+  reply: FastifyReply,
+): Promise<void> => {
+  getUserId(request);
+  const allocations = await auctionService.autoAllocate(request.params.id);
+  await reply.status(200).send({ data: { allocations } });
+};
+
+export const completeAuctionHandler = async (
+  request: FastifyRequest<AuctionIdRequest>,
+  reply: FastifyReply,
+): Promise<void> => {
+  getUserId(request);
+  const auction = await auctionService.completeAuction(request.params.id);
+  await reply.status(200).send({ data: { auction } });
+};

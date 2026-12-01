@@ -5,6 +5,9 @@ import {
   updateAuctionHandler,
   markAuctionReadyHandler,
   startAuctionHandler,
+  listAllocationsHandler,
+  autoAllocateHandler,
+  completeAuctionHandler,
 } from './auction.controller.js';
 
 export const auctionRoutes = async (app: FastifyInstance): Promise<void> => {
@@ -95,5 +98,53 @@ export const auctionRoutes = async (app: FastifyInstance): Promise<void> => {
       },
     },
     startAuctionHandler,
+  );
+
+  app.get(
+    '/:id/allocations',
+    {
+      schema: {
+        params: {
+          type: 'object',
+          required: ['id'],
+          properties: {
+            id: { type: 'string', format: 'uuid' },
+          },
+        },
+      },
+    },
+    listAllocationsHandler,
+  );
+
+  app.post(
+    '/:id/auto-allocate',
+    {
+      schema: {
+        params: {
+          type: 'object',
+          required: ['id'],
+          properties: {
+            id: { type: 'string', format: 'uuid' },
+          },
+        },
+      },
+    },
+    autoAllocateHandler,
+  );
+
+  app.post(
+    '/:id/complete',
+    {
+      schema: {
+        params: {
+          type: 'object',
+          required: ['id'],
+          properties: {
+            id: { type: 'string', format: 'uuid' },
+          },
+        },
+      },
+    },
+    completeAuctionHandler,
   );
 };

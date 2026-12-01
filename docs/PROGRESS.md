@@ -563,27 +563,28 @@ Start Auction Endpoint — COMPLETED
 
 ---
 
+Unsold Player Handling
+
+- [x] AuctionLotRepository: findUnsoldUnallocatedByAuctionId — UNSOLD lots without an existing allocation (LEFT JOIN, idempotency-safe)
+- [x] AuctionLotRepository: countActiveLotsByAuctionId — counts PENDING + LIVE lots for complete guard
+- [x] AuctionService: listAllocations — 404 guard + delegates to AllocationRepository
+- [x] AuctionService: autoAllocate — IN_PROGRESS guard, finds unsold unallocated lots, sorts bidders by budget_remaining DESC + team_id ASC, distributes round-robin, transactional INSERT
+- [x] AuctionService: completeAuction — IN_PROGRESS guard, no PENDING/LIVE lots guard, COMPLETED transition
+- [x] listAllocationsHandler, autoAllocateHandler, completeAuctionHandler controllers added
+- [x] GET /api/v1/auctions/:id/allocations route registered
+- [x] POST /api/v1/auctions/:id/auto-allocate route registered
+- [x] POST /api/v1/auctions/:id/complete route registered
+- [x] auction.allocations.test.ts: 20 tests (4 GET, 8 auto-allocate, 8 complete)
+- [x] All 119 tests passing (99 prior + 20 allocations)
+- [x] Typecheck passed
+
+M9.11 Unsold Player Handling — COMPLETED
+
+---
+
 Current Task
 
-M9.11 — Unsold Player Handling
-
-Prerequisite: Start Auction endpoint (above) must be completed first.
-
-Planned implementation:
-
-- POST /api/v1/auctions/:id/auto-allocate
-  - Requires auction IN_PROGRESS
-  - Finds all UNSOLD lots across all rounds
-  - Deterministic allocation: bidders sorted by budget_remaining DESC, team_id ASC
-  - Distributes UNSOLD participants round-robin across sorted bidders
-  - Creates AUTO_ALLOCATION records transactionally
-  - Idempotent — returns 200 with empty list if no UNSOLD lots remain
-- GET /api/v1/auctions/:id/allocations
-  - Lists all allocations (AUCTION + AUTO_ALLOCATION) ordered by created_at ASC
-- POST /api/v1/auctions/:id/complete
-  - Requires auction IN_PROGRESS
-  - Guards: no PENDING or LIVE lots may remain
-  - Transitions auction → COMPLETED
+M9.12 — Auction Events
 
 ---
 

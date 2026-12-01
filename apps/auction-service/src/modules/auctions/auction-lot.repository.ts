@@ -150,6 +150,33 @@ export class AuctionLotRepository {
     );
     return parseLot(result.rows[0]!);
   }
+
+  async findUnsoldUnallocatedByAuctionId(auctionId: string): Promise<AuctionLot[]> {
+    const result = await pool.query<RawAuctionLotRow>(
+      `SELECT al.*
+       FROM auction_lots al
+       JOIN auction_rounds ar ON ar.id = al.auction_round_id
+       LEFT JOIN allocations a ON a.auction_lot_id = al.id
+       WHERE ar.auction_id = $1
+         AND al.status = 'UNSOLD'
+         AND a.id IS NULL
+       ORDER BY al.created_at ASC`,
+      [auctionId],
+    );
+    return result.rows.map(parseLot);
+  }
+
+  async countActiveLotsByAuctionId(auctionId: string): Promise<number> {
+    const result = await pool.query<{ count: string }>(
+      `SELECT COUNT(*) AS count
+       FROM auction_lots al
+       JOIN auction_rounds ar ON ar.id = al.auction_round_id
+       WHERE ar.auction_id = $1
+         AND al.status IN ('PENDING', 'LIVE')`,
+      [auctionId],
+    );
+    return parseInt(result.rows[0]!.count, 10);
+  }
 }
 
 export const auctionLotRepository = new AuctionLotRepository();
