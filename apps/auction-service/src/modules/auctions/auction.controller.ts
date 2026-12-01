@@ -42,6 +42,15 @@ export const updateAuctionHandler = async (
   await reply.status(200).send({ data: { auction } });
 };
 
+export const startAuctionHandler = async (
+  request: FastifyRequest<AuctionIdRequest>,
+  reply: FastifyReply,
+): Promise<void> => {
+  getUserId(request);
+  const auction = await auctionService.startAuction(request.params.id);
+  await reply.status(200).send({ data: { auction } });
+};
+
 export const markAuctionReadyHandler = async (
   request: FastifyRequest<AuctionIdRequest>,
   reply: FastifyReply,

@@ -66,6 +66,23 @@ export class AuctionService {
     return updated!;
   }
 
+  async startAuction(id: string): Promise<Auction> {
+    const auction = await auctionRepository.findById(id);
+    if (!auction) {
+      throw new AppError('AUCTION_NOT_FOUND', 404, 'Auction not found');
+    }
+
+    if (auction.status !== 'READY') {
+      throw new AppError(
+        'INVALID_STATUS_TRANSITION',
+        409,
+        `Cannot transition auction from ${auction.status} to IN_PROGRESS`,
+      );
+    }
+
+    return (await auctionRepository.updateStatus(id, 'IN_PROGRESS'))!;
+  }
+
   async markAuctionReady(id: string): Promise<Auction> {
     const auction = await auctionRepository.findById(id);
     if (!auction) {

@@ -551,14 +551,15 @@ M9.10 Lot Closing / Sale — COMPLETED
 
 Start Auction Endpoint (Prerequisite for M9.11)
 
-- [ ] POST /api/v1/auctions/:id/start — READY → IN_PROGRESS transition
-- [ ] Guard: auction must be READY
-- [ ] Guard: 404 if not found
-- [ ] Guard: 409 INVALID_STATUS_TRANSITION for wrong status
-- [ ] Tests: success, 404, 409 wrong status (DRAFT, IN_PROGRESS, COMPLETED)
-- [ ] Typecheck passed
+- [x] POST /api/v1/auctions/:id/start — READY → IN_PROGRESS transition
+- [x] Guard: auction must be READY (409 INVALID_STATUS_TRANSITION for any other status)
+- [x] Guard: 404 AUCTION_NOT_FOUND if not found
+- [x] startAuctionHandler controller added
+- [x] Tests: success (READY→IN_PROGRESS), 404, 409 DRAFT, 409 IN_PROGRESS, 409 COMPLETED, 400 invalid UUID, 401 missing header (7/7 passed)
+- [x] All 99 tests passing (92 prior + 7 start)
+- [x] Typecheck passed
 
-This endpoint is required before M9.11 auto-allocate and complete can be implemented.
+Start Auction Endpoint — COMPLETED
 
 ---
 
