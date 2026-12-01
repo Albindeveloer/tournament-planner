@@ -549,9 +549,40 @@ M9.10 Lot Closing / Sale — COMPLETED
 
 ---
 
+Start Auction Endpoint (Prerequisite for M9.11)
+
+- [ ] POST /api/v1/auctions/:id/start — READY → IN_PROGRESS transition
+- [ ] Guard: auction must be READY
+- [ ] Guard: 404 if not found
+- [ ] Guard: 409 INVALID_STATUS_TRANSITION for wrong status
+- [ ] Tests: success, 404, 409 wrong status (DRAFT, IN_PROGRESS, COMPLETED)
+- [ ] Typecheck passed
+
+This endpoint is required before M9.11 auto-allocate and complete can be implemented.
+
+---
+
 Current Task
 
 M9.11 — Unsold Player Handling
+
+Prerequisite: Start Auction endpoint (above) must be completed first.
+
+Planned implementation:
+
+- POST /api/v1/auctions/:id/auto-allocate
+  - Requires auction IN_PROGRESS
+  - Finds all UNSOLD lots across all rounds
+  - Deterministic allocation: bidders sorted by budget_remaining DESC, team_id ASC
+  - Distributes UNSOLD participants round-robin across sorted bidders
+  - Creates AUTO_ALLOCATION records transactionally
+  - Idempotent — returns 200 with empty list if no UNSOLD lots remain
+- GET /api/v1/auctions/:id/allocations
+  - Lists all allocations (AUCTION + AUTO_ALLOCATION) ordered by created_at ASC
+- POST /api/v1/auctions/:id/complete
+  - Requires auction IN_PROGRESS
+  - Guards: no PENDING or LIVE lots may remain
+  - Transitions auction → COMPLETED
 
 ---
 
