@@ -582,9 +582,26 @@ M9.11 Unsold Player Handling — COMPLETED
 
 ---
 
+Auction Events
+
+- [x] `amqplib` installed (v2.4.3, bundled types)
+- [x] `src/infrastructure/messaging/rabbitmq.ts` — `connectRabbitMQ()`, `closeRabbitMQ()`, `getChannel()`; asserts `tournament.events` topic exchange on connect
+- [x] `src/infrastructure/messaging/publisher.ts` — typed `PlayerAllocatedEvent` / `AuctionCompletedEvent` union; `publishEvent()` is a silent no-op when channel is null (test-safe)
+- [x] `server.ts` — `connectRabbitMQ()` before `app.listen()`; `closeRabbitMQ()` in shutdown and startup-failure path
+- [x] `auction-lot.service.ts` — `closeLot()` SOLD path: after transaction COMMIT, fetches auction + bidder by PK, publishes `PlayerAllocated` with `allocation_type: 'AUCTION'`
+- [x] `auction.service.ts` — `autoAllocate()`: publishes `PlayerAllocated` per allocation after COMMIT, `allocation_type: 'AUTO_ALLOCATION'`, `winning_bid: null`; `completeAuction()`: publishes `AuctionCompleted` after status update
+- [x] UNSOLD `closeLot()` path: no event (early return before publish code)
+- [x] `tests/auction.events.test.ts`: 6 tests (SOLD→PlayerAllocated, UNSOLD→no event, auto-allocate→PlayerAllocated×N, auto-allocate empty→no event, AuctionCompleted, error path→no event)
+- [x] All 125 tests passing (9 test files)
+- [x] Typecheck passed
+
+M9.12 Auction Events — COMPLETED
+
+---
+
 Current Task
 
-M9.12 — Auction Events
+M9.13 — Auction Completion
 
 ---
 

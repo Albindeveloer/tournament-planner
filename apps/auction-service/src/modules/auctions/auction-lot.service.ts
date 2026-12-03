@@ -2,9 +2,11 @@ import { pool } from '../../infrastructure/database/postgres.js';
 import { auctionRoundRepository } from './auction-round.repository.js';
 import { auctionLotRepository, AuctionLot } from './auction-lot.repository.js';
 import { auctionBidderRepository } from './auction-bidder.repository.js';
+import { auctionRepository } from './auction.repository.js';
 import { allocationRepository } from './allocation.repository.js';
 import { AppError } from '../../middleware/app-error.js';
 import { env } from '../../config/env.js';
+import { publishEvent } from '../../infrastructure/messaging/publisher.js';
 
 const ALLOWED_CREATION_ROUND_STATUSES = ['PENDING', 'IN_PROGRESS'];
 
@@ -140,6 +142,7 @@ export class AuctionLotService {
     const winningBid = lot.current_bid!;
     const winningBidderId = lot.current_bidder_id;
 
+    let soldLot!: AuctionLot;
     const client = await pool.connect();
     try {
       await client.query('BEGIN');
@@ -166,7 +169,7 @@ export class AuctionLotService {
       });
 
       // Mark lot as SOLD with winner details
-      const soldLot = await auctionLotRepository.markSold(
+      soldLot = await auctionLotRepository.markSold(
         client,
         lotId,
         winningBid,
@@ -174,13 +177,29 @@ export class AuctionLotService {
       );
 
       await client.query('COMMIT');
-      return soldLot;
     } catch (error) {
       await client.query('ROLLBACK');
       throw error;
     } finally {
       client.release();
     }
+
+    // Transaction committed — publish event outside the transaction
+    const auction = await auctionRepository.findById(auctionId);
+    const bidder = await auctionBidderRepository.findById(winningBidderId);
+    if (auction && bidder) {
+      publishEvent({
+        event: 'PlayerAllocated',
+        auction_id: auctionId,
+        tournament_id: auction.tournament_id,
+        participant_id: soldLot.participant_id,
+        team_id: bidder.team_id,
+        allocation_type: 'AUCTION',
+        winning_bid: winningBid,
+      });
+    }
+
+    return soldLot;
   }
 }
 

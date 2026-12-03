@@ -5,6 +5,7 @@ import { auctionBidderRepository } from './auction-bidder.repository.js';
 import { allocationRepository, Allocation } from './allocation.repository.js';
 import { AppError } from '../../middleware/app-error.js';
 import { fetchTournament } from './tournament-client.js';
+import { publishEvent } from '../../infrastructure/messaging/publisher.js';
 
 export type CreateAuctionInput = {
   tournament_id: string;
@@ -168,10 +169,10 @@ export class AuctionService {
       return a.team_id.localeCompare(b.team_id);
     });
 
+    const created: Allocation[] = [];
     const client = await pool.connect();
     try {
       await client.query('BEGIN');
-      const created: Allocation[] = [];
       for (let i = 0; i < unsoldLots.length; i++) {
         const lot = unsoldLots[i]!;
         const bidder = sortedBidders[i % sortedBidders.length]!;
@@ -185,13 +186,29 @@ export class AuctionService {
         created.push(allocation);
       }
       await client.query('COMMIT');
-      return created;
     } catch (error) {
       await client.query('ROLLBACK');
       throw error;
     } finally {
       client.release();
     }
+
+    // Transaction committed — publish one event per allocation
+    for (let i = 0; i < created.length; i++) {
+      const lot = unsoldLots[i]!;
+      const bidder = sortedBidders[i % sortedBidders.length]!;
+      publishEvent({
+        event: 'PlayerAllocated',
+        auction_id: id,
+        tournament_id: auction.tournament_id,
+        participant_id: lot.participant_id,
+        team_id: bidder.team_id,
+        allocation_type: 'AUTO_ALLOCATION',
+        winning_bid: null,
+      });
+    }
+
+    return created;
   }
 
   async completeAuction(id: string): Promise<Auction> {
@@ -217,7 +234,15 @@ export class AuctionService {
       );
     }
 
-    return (await auctionRepository.updateStatus(id, 'COMPLETED'))!;
+    const completed = (await auctionRepository.updateStatus(id, 'COMPLETED'))!;
+
+    publishEvent({
+      event: 'AuctionCompleted',
+      auction_id: id,
+      tournament_id: auction.tournament_id,
+    });
+
+    return completed;
   }
 }
 
