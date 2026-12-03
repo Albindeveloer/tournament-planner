@@ -1,6 +1,7 @@
 import { buildApp } from './app.js';
 import { env } from './config/env.js';
 import { pool } from './infrastructure/database/postgres.js';
+import { connectRabbitMQ, closeRabbitMQ } from './infrastructure/messaging/rabbitmq.js';
 
 const start = async (): Promise<void> => {
   const app = buildApp();
@@ -10,6 +11,7 @@ const start = async (): Promise<void> => {
 
     try {
       await app.close();
+      await closeRabbitMQ();
       await pool.end();
 
       app.log.info('Auction service shutdown successfully.');
@@ -28,10 +30,12 @@ const start = async (): Promise<void> => {
   });
 
   try {
+    await connectRabbitMQ();
     await app.listen({ port: env.port, host: '0.0.0.0' });
     app.log.info(`Auction service listening on port ${env.port}`);
   } catch (err) {
     app.log.error(err);
+    await closeRabbitMQ();
     await pool.end();
     process.exit(1);
   }

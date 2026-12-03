@@ -1801,6 +1801,9 @@ format = KNOCKOUT
 team_size = 1..4
 formation_mode = MANUAL/AUCTION
 
+1v1 (team_size = 1) only permits formation_mode = MANUAL.
+Reject AUCTION with a validation error when team_size = 1.
+
 ---
 
 M8.4 — Tournament Configuration

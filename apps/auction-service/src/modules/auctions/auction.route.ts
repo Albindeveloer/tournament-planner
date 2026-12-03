@@ -3,6 +3,12 @@ import {
   createAuctionHandler,
   getAuctionHandler,
   updateAuctionHandler,
+  markAuctionReadyHandler,
+  startAuctionHandler,
+  cancelAuctionHandler,
+  listAllocationsHandler,
+  autoAllocateHandler,
+  completeAuctionHandler,
 } from './auction.controller.js';
 
 export const auctionRoutes = async (app: FastifyInstance): Promise<void> => {
@@ -61,5 +67,101 @@ export const auctionRoutes = async (app: FastifyInstance): Promise<void> => {
       },
     },
     updateAuctionHandler,
+  );
+
+  app.post(
+    '/:id/ready',
+    {
+      schema: {
+        params: {
+          type: 'object',
+          required: ['id'],
+          properties: {
+            id: { type: 'string', format: 'uuid' },
+          },
+        },
+      },
+    },
+    markAuctionReadyHandler,
+  );
+
+  app.post(
+    '/:id/start',
+    {
+      schema: {
+        params: {
+          type: 'object',
+          required: ['id'],
+          properties: {
+            id: { type: 'string', format: 'uuid' },
+          },
+        },
+      },
+    },
+    startAuctionHandler,
+  );
+
+  app.get(
+    '/:id/allocations',
+    {
+      schema: {
+        params: {
+          type: 'object',
+          required: ['id'],
+          properties: {
+            id: { type: 'string', format: 'uuid' },
+          },
+        },
+      },
+    },
+    listAllocationsHandler,
+  );
+
+  app.post(
+    '/:id/auto-allocate',
+    {
+      schema: {
+        params: {
+          type: 'object',
+          required: ['id'],
+          properties: {
+            id: { type: 'string', format: 'uuid' },
+          },
+        },
+      },
+    },
+    autoAllocateHandler,
+  );
+
+  app.post(
+    '/:id/cancel',
+    {
+      schema: {
+        params: {
+          type: 'object',
+          required: ['id'],
+          properties: {
+            id: { type: 'string', format: 'uuid' },
+          },
+        },
+      },
+    },
+    cancelAuctionHandler,
+  );
+
+  app.post(
+    '/:id/complete',
+    {
+      schema: {
+        params: {
+          type: 'object',
+          required: ['id'],
+          properties: {
+            id: { type: 'string', format: 'uuid' },
+          },
+        },
+      },
+    },
+    completeAuctionHandler,
   );
 };

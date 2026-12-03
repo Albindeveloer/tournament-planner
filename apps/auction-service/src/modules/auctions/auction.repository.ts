@@ -56,6 +56,23 @@ export class AuctionRepository {
     return row ? parseAuction(row) : null;
   }
 
+  async countBidders(auctionId: string): Promise<number> {
+    const result = await pool.query<{ count: string }>(
+      `SELECT COUNT(*) AS count FROM auction_bidders WHERE auction_id = $1`,
+      [auctionId],
+    );
+    return parseInt(result.rows[0]!.count, 10);
+  }
+
+  async updateStatus(id: string, status: string): Promise<Auction | null> {
+    const result = await pool.query<RawAuctionRow>(
+      `UPDATE auctions SET status = $1, updated_at = NOW() WHERE id = $2 RETURNING *`,
+      [status, id],
+    );
+    const row = result.rows[0];
+    return row ? parseAuction(row) : null;
+  }
+
   async update(id: string, params: UpdateAuctionParams): Promise<Auction | null> {
     const fields: string[] = [];
     const values: unknown[] = [];

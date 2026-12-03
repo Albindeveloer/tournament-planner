@@ -249,6 +249,7 @@ Tournament Creation
 - [x] POST /api/v1/tournaments route with full JSON Schema validation
 - [x] game enforced to EFOOTBALL, format enforced to KNOCKOUT
 - [x] status always set to DRAFT (never from input)
+- [x] 1v1 (team_size=1) rejects formation_mode=AUCTION with INVALID_FORMATION_MODE (400) — enforced in createTournament and updateTournament
 - [x] Tournament creation tests (12/12 passed)
 - [x] vitest.config.ts created for tournament service
 - [x] Typecheck passed
@@ -381,9 +382,17 @@ Finalize Teams
 
 M8.12 Finalize Teams — COMPLETED
 
+Defect Fix: AUCTION Mode Capacity in Finalize Teams
+
+- [!] BUG (discovered during M9.5 planning): deriveTeamCapacity() did not distinguish AUCTION from MANUAL formation mode — for AUCTION tournaments it incorrectly required full team rosters (team_size members) instead of exactly 1 captain before finalization
+- [x] Fix: deriveTeamCapacity returns 1 when team_formation_mode = AUCTION (auction fills remaining slots; only captain is required pre-finalization)
+- [x] 2 new tests: AUCTION 2v2 success (1 captain per team → TEAMS_FINALIZED), AUCTION team with captain + player → 409 TEAMS_INCOMPLETE
+- [x] All 176 tests passing (172 prior + 2 AUCTION finalize tests + 2 from updated suite count)
+- [x] Typecheck passed
+
 Tournament Service Complete
 
-- [x] All 172 tests passing (10 test files)
+- [x] All 176 tests passing (10 test files)
 - [x] Typecheck passed
 - [x] Manual testing guide complete (Requests 1–126)
 
@@ -437,11 +446,183 @@ Auction Creation
 
 M9.3 Auction Creation — COMPLETED
 
+Auction Configuration
+
+- [x] GET /api/v1/auctions/:id — folded into M9.3
+- [x] PATCH /api/v1/auctions/:id (bid_increment) — folded into M9.3
+
+M9.4 Auction Configuration — COMPLETED (folded into M9.3)
+
+Auction Ready State
+
+- [x] TOURNAMENT_SERVICE_URL added to env.ts as required variable; .env, .env.test, .env.example updated
+- [x] tournament-client.ts: fetchTournament() — internal service-to-service HTTP call, returns TournamentData (status, team_formation_mode), maps 404 → TOURNAMENT_NOT_FOUND, network error → SERVICE_UNAVAILABLE 503
+- [x] AuctionRepository: countBidders(auctionId) — COUNT on auction_bidders, updateStatus(id, status) — focused single-field SQL update
+- [x] AuctionService: markAuctionReady(id) — DRAFT guard (409 INVALID_STATUS_TRANSITION), bidder count guard (409 NO_BIDDERS_REGISTERED), tournament formation mode guard (409 AUCTION_MODE_REQUIRED), tournament status guard (409 TOURNAMENT_NOT_READY), updateStatus READY
+- [x] markAuctionReadyHandler controller added
+- [x] POST /api/v1/auctions/:id/ready route registered (UUID param validation)
+- [x] Auction ready tests (11/11 passed): DRAFT→READY success, 404 not found, 409 already READY, 409 CANCELLED, 409 no bidders, 409 MANUAL mode, 409 tournament not TEAMS_FINALIZED, 404 tournament not found, 503 tournament service unreachable, 400 invalid UUID, 401 missing header
+- [x] fetch mocked via vi.spyOn(globalThis, 'fetch') — tests are self-contained, no external service needed
+- [x] All 26 tests passing (15 creation + 11 ready)
+- [x] Typecheck passed
+
+M9.5 Auction Ready State — COMPLETED
+
+Auction Rounds
+
+- [x] AuctionRoundRepository: create, findByAuctionId, findById, countByAuctionId
+- [x] AuctionRoundService: createRound (READY/IN_PROGRESS guard, max 2 rounds, auto-assigned round_number), listRounds, getRound
+- [x] createRoundHandler, listRoundsHandler, getRoundHandler controllers
+- [x] POST /api/v1/auctions/:id/rounds — requires READY or IN_PROGRESS status
+- [x] GET /api/v1/auctions/:id/rounds — returns rounds ordered by round_number ASC
+- [x] GET /api/v1/auctions/:id/rounds/:roundId — 404 when round belongs to a different auction
+- [x] auctionRoundRoutes registered in app.ts
+- [x] Auction round tests (14/14 passed): create from READY, create round 2 from IN_PROGRESS, 404 not found, 409 DRAFT, 409 COMPLETED, 409 max rounds (3rd attempt), 400 invalid UUID, 401 missing header, GET list empty, GET list ordered, GET list 404, GET single 200, GET single 404, GET single wrong auction
+- [x] All 40 tests passing (26 prior + 14 rounds)
+- [x] Typecheck passed
+
+M9.6 Auction Rounds — COMPLETED
+
+Auction Bidders
+
+- [x] AuctionBidderRepository: create, findByAuctionId, findById
+- [x] NUMERIC budget/budget_remaining parsed to float at repository boundary
+- [x] budget_remaining initialized to budget on creation (INSERT uses $4 twice)
+- [x] AuctionBidderService: addBidder (DRAFT guard, 23505 → 409 BIDDER_ALREADY_EXISTS), listBidders
+- [x] addBidderHandler, listBiddersHandler controllers
+- [x] POST /api/v1/auctions/:id/bidders — body: { team_id: uuid, captain_id: uuid, budget: number > 0 }
+- [x] GET /api/v1/auctions/:id/bidders — returns bidders ordered by created_at ASC
+- [x] auctionBidderRoutes registered in app.ts
+- [x] Auction bidder tests (15/15 passed): 201 success, budget_remaining = budget, multiple teams, 409 duplicate team, 409 non-DRAFT auction, 404 not found, 400 budget=0, 400 missing team_id, 400 missing captain_id, 400 invalid UUID, 401 missing header, GET empty list, GET with bidders, GET 404, GET 401
+- [x] All 55 tests passing (40 prior + 15 bidders)
+- [x] Typecheck passed
+
+M9.7 Auction Bidders — COMPLETED
+
+Auction Lots
+
+- [x] AuctionLotRepository: create, findByRoundId, findById, countLiveLotsByAuctionId, updateStatus
+- [x] NUMERIC starting_price/current_bid/winning_bid parsed to float at repository boundary
+- [x] AuctionLotService: createLot (PENDING/IN_PROGRESS round guard, 23505 → 409 PARTICIPANT_ALREADY_IN_ROUND), listLots, getLot, openLot (PENDING guard, one-live-lot-per-auction enforcement, sets ends_at), closeLot (LIVE → UNSOLD)
+- [x] LOT_DURATION_SECONDS optional env var (default 60s, test uses 5s)
+- [x] createLotHandler, listLotsHandler, getLotHandler, openLotHandler, closeLotHandler controllers
+- [x] POST /api/v1/auctions/:id/rounds/:roundId/lots — body: { participant_id: uuid, starting_price: number ≥ 0 }
+- [x] GET /api/v1/auctions/:id/rounds/:roundId/lots — ordered by created_at ASC
+- [x] GET /api/v1/auctions/:id/rounds/:roundId/lots/:lotId — 404 when lot belongs to different round
+- [x] POST /api/v1/auctions/:id/rounds/:roundId/lots/:lotId/open — PENDING → LIVE, 409 LOT_ALREADY_LIVE if any LIVE lot exists in auction
+- [x] POST /api/v1/auctions/:id/rounds/:roundId/lots/:lotId/close — LIVE → UNSOLD, returns updated lot (200)
+- [x] auctionLotRoutes registered in app.ts
+- [x] Auction lot tests (20/20 passed): create 201, 404 round not found, 404 wrong auction, 409 wrong round status, 409 duplicate participant, 400 invalid UUID, 401 missing header, GET empty list, GET ordered, GET 404, GET single 200, GET 404 not found, GET 404 wrong round, open PENDING→LIVE with ends_at, open 409 already live, open 409 not PENDING, open 404, close LIVE→UNSOLD 200, close 409 not LIVE, close 404
+- [x] All 75 tests passing (55 prior + 20 lots)
+- [x] Typecheck passed
+
+M9.8 Auction Lots — COMPLETED
+
+Bid Processing
+
+- [x] BidRepository: create (transactional PoolClient), findByLotId
+- [x] AuctionBidderRepository: findByAuctionAndCaptain — server-side bidder lookup by captain_id (x-user-id), no client-supplied bidder_id
+- [x] AuctionLotRepository: findByIdForAuction (JOIN through auction_rounds), lockForUpdate (SELECT ... FOR UPDATE), updateCurrentBid (transactional PoolClient)
+- [x] BidService: placeBid — lot ownership check, bidder registration check, BEGIN/SELECT FOR UPDATE/validate/INSERT bid/UPDATE lot/COMMIT transaction
+- [x] Validation: lot must be LIVE (409 LOT_NOT_LIVE), amount >= starting_price on first bid / >= current_bid + bid_increment on subsequent bids (409 BID_TOO_LOW), budget_remaining >= amount (409 INSUFFICIENT_BUDGET)
+- [x] POST /api/v1/auctions/:id/lots/:lotId/bids — body: { amount: number > 0 }, bidder identity from x-user-id header
+- [x] bidRoutes registered in app.ts
+- [x] Test cleanup fixed: all beforeEach updated to DELETE FROM bids; DELETE FROM allocations; DELETE FROM auctions (FK ordering fix)
+- [x] Bid processing tests (12/12 passed): first bid at starting_price, first bid above starting_price, subsequent bid at current_bid + increment, lot current_bid/current_bidder_id updated, 404 lot not found, 404 lot belongs to different auction, 403 not a registered bidder, 409 lot not LIVE, 409 first bid below starting_price, 409 subsequent bid below minimum, 409 insufficient budget, 400 invalid UUID, 400 amount = 0, 401 missing header
+- [x] All 89 tests passing (6 test files)
+- [x] Typecheck passed
+
+M9.9 Bid Processing — COMPLETED
+
+Lot Closing / Sale
+
+- [x] AllocationRepository: create (transactional PoolClient), findByAuctionId
+- [x] AuctionBidderRepository: lockForUpdate (SELECT … FOR UPDATE), deductBudget (UPDATE budget_remaining -= amount)
+- [x] AuctionLotRepository: markSold (transactional — status='SOLD', winning_bid, winning_bidder_id)
+- [x] AuctionLotService: closeLot branches on current_bidder_id — no bids → UNSOLD (unchanged), bid placed → SOLD transaction (lock lot → lock bidder → deductBudget → create allocation → markSold → COMMIT)
+- [x] Lot locking order consistent with placeBid (lot first, bidder second) — no deadlock risk
+- [x] 3 new tests: SOLD with winning_bid/winning_bidder_id populated, budget_remaining decremented, AUCTION allocation record created
+- [x] All 92 tests passing (6 test files)
+- [x] Typecheck passed
+
+M9.10 Lot Closing / Sale — COMPLETED
+
+---
+
+Start Auction Endpoint (Prerequisite for M9.11)
+
+- [x] POST /api/v1/auctions/:id/start — READY → IN_PROGRESS transition
+- [x] Guard: auction must be READY (409 INVALID_STATUS_TRANSITION for any other status)
+- [x] Guard: 404 AUCTION_NOT_FOUND if not found
+- [x] startAuctionHandler controller added
+- [x] Tests: success (READY→IN_PROGRESS), 404, 409 DRAFT, 409 IN_PROGRESS, 409 COMPLETED, 400 invalid UUID, 401 missing header (7/7 passed)
+- [x] All 99 tests passing (92 prior + 7 start)
+- [x] Typecheck passed
+
+Start Auction Endpoint — COMPLETED
+
+---
+
+Unsold Player Handling
+
+- [x] AuctionLotRepository: findUnsoldUnallocatedByAuctionId — UNSOLD lots without an existing allocation (LEFT JOIN, idempotency-safe)
+- [x] AuctionLotRepository: countActiveLotsByAuctionId — counts PENDING + LIVE lots for complete guard
+- [x] AuctionService: listAllocations — 404 guard + delegates to AllocationRepository
+- [x] AuctionService: autoAllocate — IN_PROGRESS guard, finds unsold unallocated lots, sorts bidders by budget_remaining DESC + team_id ASC, distributes round-robin, transactional INSERT
+- [x] AuctionService: completeAuction — IN_PROGRESS guard, no PENDING/LIVE lots guard, COMPLETED transition
+- [x] listAllocationsHandler, autoAllocateHandler, completeAuctionHandler controllers added
+- [x] GET /api/v1/auctions/:id/allocations route registered
+- [x] POST /api/v1/auctions/:id/auto-allocate route registered
+- [x] POST /api/v1/auctions/:id/complete route registered
+- [x] auction.allocations.test.ts: 20 tests (4 GET, 8 auto-allocate, 8 complete)
+- [x] All 119 tests passing (99 prior + 20 allocations)
+- [x] Typecheck passed
+
+M9.11 Unsold Player Handling — COMPLETED
+
+---
+
+Auction Events
+
+- [x] `amqplib` installed (v2.4.3, bundled types)
+- [x] `src/infrastructure/messaging/rabbitmq.ts` — `connectRabbitMQ()`, `closeRabbitMQ()`, `getChannel()`; asserts `tournament.events` topic exchange on connect
+- [x] `src/infrastructure/messaging/publisher.ts` — typed `PlayerAllocatedEvent` / `AuctionCompletedEvent` union; `publishEvent()` is a silent no-op when channel is null (test-safe)
+- [x] `server.ts` — `connectRabbitMQ()` before `app.listen()`; `closeRabbitMQ()` in shutdown and startup-failure path
+- [x] `auction-lot.service.ts` — `closeLot()` SOLD path: after transaction COMMIT, fetches auction + bidder by PK, publishes `PlayerAllocated` with `allocation_type: 'AUCTION'`
+- [x] `auction.service.ts` — `autoAllocate()`: publishes `PlayerAllocated` per allocation after COMMIT, `allocation_type: 'AUTO_ALLOCATION'`, `winning_bid: null`; `completeAuction()`: publishes `AuctionCompleted` after status update
+- [x] UNSOLD `closeLot()` path: no event (early return before publish code)
+- [x] `tests/auction.events.test.ts`: 6 tests (SOLD→PlayerAllocated, UNSOLD→no event, auto-allocate→PlayerAllocated×N, auto-allocate empty→no event, AuctionCompleted, error path→no event)
+- [x] All 125 tests passing (9 test files)
+- [x] Typecheck passed
+
+M9.12 Auction Events — COMPLETED
+
+Auction Cancellation
+
+- [x] AuctionService: cancelAuction — 404 guard, terminal-status guard (COMPLETED/CANCELLED → 409 INVALID_STATUS_TRANSITION), DRAFT/READY/IN_PROGRESS → CANCELLED
+- [x] cancelAuctionHandler controller added
+- [x] POST /api/v1/auctions/:id/cancel route registered (UUID param validation)
+- [x] auction.cancel.test.ts: 8 tests (cancel from DRAFT, READY, IN_PROGRESS, 409 COMPLETED, 409 already CANCELLED, 404 not found, 400 invalid UUID, 401 missing header)
+- [x] All 133 tests passing (125 prior + 8 cancel)
+- [x] Typecheck passed
+
+M9.13 Auction Completion — COMPLETED
+
+Auction Concurrent Bids
+
+- [x] auction.concurrent-bids.test.ts: 2 tests verifying SELECT FOR UPDATE serialization
+- [x] Test 1: two simultaneous minimum-price bids → exactly one 201, one 409 BID_TOO_LOW
+- [x] Test 2: only one bid row written to the database after a concurrent race
+- [x] All 135 tests passing (133 prior + 2 concurrent bid tests)
+- [x] Typecheck passed
+
+M9.14 Auction Tests — COMPLETED
+
 ---
 
 Current Task
 
-M9.4 — Auction Lifecycle
+M10 — Competition Service
 
 ---
 

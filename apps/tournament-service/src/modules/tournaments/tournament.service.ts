@@ -79,6 +79,15 @@ export class TournamentService {
       );
     }
 
+    const formationMode = input.team_formation_mode ?? 'MANUAL';
+    if (input.team_size === 1 && formationMode === 'AUCTION') {
+      throw new AppError(
+        'INVALID_FORMATION_MODE',
+        400,
+        '1v1 tournaments do not support AUCTION team formation',
+      );
+    }
+
     return tournamentRepository.create({
       ownerId,
       name: input.name.trim(),
@@ -135,6 +144,16 @@ export class TournamentService {
           `Cannot change ${lockedAttempted.join(', ')} once registration has opened`,
         );
       }
+    }
+
+    const effectiveTeamSize = input.team_size ?? tournament.team_size;
+    const effectiveFormationMode = input.team_formation_mode ?? tournament.team_formation_mode;
+    if (effectiveTeamSize === 1 && effectiveFormationMode === 'AUCTION') {
+      throw new AppError(
+        'INVALID_FORMATION_MODE',
+        400,
+        '1v1 tournaments do not support AUCTION team formation',
+      );
     }
 
     // Compare effective dates: use new value if provided, otherwise the stored value
