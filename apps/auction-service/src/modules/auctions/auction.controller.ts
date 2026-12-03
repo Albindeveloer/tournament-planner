@@ -78,6 +78,15 @@ export const autoAllocateHandler = async (
   await reply.status(200).send({ data: { allocations } });
 };
 
+export const cancelAuctionHandler = async (
+  request: FastifyRequest<AuctionIdRequest>,
+  reply: FastifyReply,
+): Promise<void> => {
+  getUserId(request);
+  const auction = await auctionService.cancelAuction(request.params.id);
+  await reply.status(200).send({ data: { auction } });
+};
+
 export const completeAuctionHandler = async (
   request: FastifyRequest<AuctionIdRequest>,
   reply: FastifyReply,

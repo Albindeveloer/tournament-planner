@@ -597,11 +597,22 @@ Auction Events
 
 M9.12 Auction Events — COMPLETED
 
+Auction Cancellation
+
+- [x] AuctionService: cancelAuction — 404 guard, terminal-status guard (COMPLETED/CANCELLED → 409 INVALID_STATUS_TRANSITION), DRAFT/READY/IN_PROGRESS → CANCELLED
+- [x] cancelAuctionHandler controller added
+- [x] POST /api/v1/auctions/:id/cancel route registered (UUID param validation)
+- [x] auction.cancel.test.ts: 8 tests (cancel from DRAFT, READY, IN_PROGRESS, 409 COMPLETED, 409 already CANCELLED, 404 not found, 400 invalid UUID, 401 missing header)
+- [x] All 133 tests passing (125 prior + 8 cancel)
+- [x] Typecheck passed
+
+M9.13 Auction Completion — COMPLETED
+
 ---
 
 Current Task
 
-M9.13 — Auction Completion
+M9.14 — Auction Tests
 
 ---
 

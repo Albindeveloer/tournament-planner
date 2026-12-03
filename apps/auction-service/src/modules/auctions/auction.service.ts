@@ -211,6 +211,23 @@ export class AuctionService {
     return created;
   }
 
+  async cancelAuction(id: string): Promise<Auction> {
+    const auction = await auctionRepository.findById(id);
+    if (!auction) {
+      throw new AppError('AUCTION_NOT_FOUND', 404, 'Auction not found');
+    }
+
+    if (auction.status === 'COMPLETED' || auction.status === 'CANCELLED') {
+      throw new AppError(
+        'INVALID_STATUS_TRANSITION',
+        409,
+        `Cannot cancel auction from ${auction.status}`,
+      );
+    }
+
+    return (await auctionRepository.updateStatus(id, 'CANCELLED'))!;
+  }
+
   async completeAuction(id: string): Promise<Auction> {
     const auction = await auctionRepository.findById(id);
     if (!auction) {

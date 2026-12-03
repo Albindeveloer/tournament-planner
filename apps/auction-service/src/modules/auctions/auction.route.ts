@@ -5,6 +5,7 @@ import {
   updateAuctionHandler,
   markAuctionReadyHandler,
   startAuctionHandler,
+  cancelAuctionHandler,
   listAllocationsHandler,
   autoAllocateHandler,
   completeAuctionHandler,
@@ -130,6 +131,22 @@ export const auctionRoutes = async (app: FastifyInstance): Promise<void> => {
       },
     },
     autoAllocateHandler,
+  );
+
+  app.post(
+    '/:id/cancel',
+    {
+      schema: {
+        params: {
+          type: 'object',
+          required: ['id'],
+          properties: {
+            id: { type: 'string', format: 'uuid' },
+          },
+        },
+      },
+    },
+    cancelAuctionHandler,
   );
 
   app.post(
