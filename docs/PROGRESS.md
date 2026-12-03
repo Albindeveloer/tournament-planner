@@ -608,11 +608,21 @@ Auction Cancellation
 
 M9.13 Auction Completion — COMPLETED
 
+Auction Concurrent Bids
+
+- [x] auction.concurrent-bids.test.ts: 2 tests verifying SELECT FOR UPDATE serialization
+- [x] Test 1: two simultaneous minimum-price bids → exactly one 201, one 409 BID_TOO_LOW
+- [x] Test 2: only one bid row written to the database after a concurrent race
+- [x] All 135 tests passing (133 prior + 2 concurrent bid tests)
+- [x] Typecheck passed
+
+M9.14 Auction Tests — COMPLETED
+
 ---
 
 Current Task
 
-M9.14 — Auction Tests
+M10 — Competition Service
 
 ---
 
