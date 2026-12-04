@@ -628,6 +628,30 @@ M10 — Competition Service
 
 ---
 
+Known Gaps (Deferred Post-MVP)
+
+The following validations are recognized gaps. They require extending the tournament
+client to fetch owner_id, team data, and participant/membership data from the
+tournament service. Implement after all planned milestones are complete.
+
+**Gap 1 — Add Bidder: no cross-service validation**
+- `team_id` not validated to be a real team in this tournament
+- `captain_id` not validated to be the MAIN captain of that team
+- Tournament `team_formation_mode` not checked at bidder registration time
+
+**Gap 2 — Create Lot: no cross-service validation**
+- `participant_id` not validated to exist in this tournament
+- `participant_id` not validated to be an unassigned player (non-captain, not already teamed)
+- No check that the participant doesn't already have an allocation in this auction
+
+**Gap 3 — Auction management: no ownership authorization**
+- Any authenticated user can call owner-only operations (create, patch, ready, start,
+  cancel, create round, create/open/close lot, add bidder, auto-allocate, complete)
+- Requires fetching `owner_id` from tournament service and comparing with `x-user-id`
+- Read-only operations and bid placement are unaffected
+
+---
+
 Important Rules
 
 - Do not restart completed work.
