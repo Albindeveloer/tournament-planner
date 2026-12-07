@@ -626,6 +626,27 @@ M10 — Competition Service
 
 ---
 
+Competition Service Foundation
+
+- [x] Fastify application setup (app.ts)
+- [x] Server setup with graceful shutdown (server.ts)
+- [x] PostgreSQL connection pool (infrastructure/database/postgres.ts)
+- [x] Migration runner (infrastructure/database/migrate.ts)
+- [x] Health endpoint (GET /health)
+- [x] Error handling foundation (AppError, error-handler)
+- [x] Environment configuration (config/env.ts)
+- [x] TypeScript config (tsconfig.json)
+- [x] package.json with scripts (dev, build, start, migrate, test, typecheck, lint)
+- [x] RabbitMQ connection infrastructure (infrastructure/messaging/rabbitmq.ts)
+- [x] .env, .env.example, .env.test
+- [x] migrations/ directory with .gitkeep placeholder
+- [x] vitest.config.ts
+- [x] Typecheck passed
+
+M10.1 Competition Service Foundation — COMPLETED
+
+---
+
 ---
 
 Known Gaps (Deferred Post-MVP)
