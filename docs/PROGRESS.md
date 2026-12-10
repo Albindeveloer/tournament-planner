@@ -14,7 +14,7 @@ The complete project specification is available in:
 
 Current Milestone
 
-M9 — Auction Service (pending)
+M10 — Competition Service (in progress)
 
 ---
 
@@ -622,7 +622,7 @@ M9.14 Auction Tests — COMPLETED
 
 Current Task
 
-M10 — Competition Service
+M10.3 — Competition Creation
 
 ---
 
@@ -644,6 +644,23 @@ Competition Service Foundation
 - [x] Typecheck passed
 
 M10.1 Competition Service Foundation — COMPLETED
+
+Competition Database Migration
+
+- [x] 001_create_competition_tables.sql — all 8 tables with full constraints
+- [x] competitions — UUID PK, tournament_id UNIQUE (cross-service, no FK), format/status CHECK constraints, timestamps
+- [x] rounds — competition_id FK, round_number CHECK >= 1, UNIQUE(competition_id, round_number), timestamps
+- [x] fixtures — round_id FK, team_a_id/team_b_id/winner_team_id nullable (cross-service, no FK), status CHECK, next_fixture_id self-reference for bracket progression, timestamps
+- [x] matches — fixture_id FK, match_number CHECK >= 1, scheduled_at nullable, status CHECK (9 statuses), UNIQUE(fixture_id, match_number) for future best-of-N, timestamps
+- [x] match_lineups — match_id FK, team_id/submitted_by cross-service UUIDs, status CHECK, UNIQUE(match_id, team_id), timestamps
+- [x] match_lineup_players — lineup_id FK, participant_id cross-service UUID, squad_role CHECK (MAIN/SUBSTITUTE), UNIQUE(lineup_id, participant_id)
+- [x] match_results — match_id FK, submission_number CHECK >= 1 (preserves history), home_score/away_score CHECK >= 0, winner_team_id cross-service, status CHECK, UNIQUE(match_id, submission_number), timestamps
+- [x] disputes — match_id FK, match_result_id FK, disputed_by cross-service UUID, resolved_by/resolution nullable (owner fills on resolution), status CHECK (OPEN/RESOLVED), UNIQUE(match_result_id), timestamps
+- [x] pgcrypto extension, all indexes (including partial index on active results)
+- [x] Migration applied to competition_db and competition_test_db
+- [x] Typecheck passed
+
+M10.2 Competition Database Migration — COMPLETED
 
 ---
 
